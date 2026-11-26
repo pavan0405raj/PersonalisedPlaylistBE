@@ -330,8 +330,8 @@ test('youtubeService extracts video IDs from watch, short, embed, and raw format
   assert.equal(buildThumbnailUrl('BddP6PYo2gs'), 'https://i.ytimg.com/vi/BddP6PYo2gs/hqdefault.jpg');
 });
 
-test('CORS allows Vercel project origins, configured origins, localhost, preflight OPTIONS, and blocks untrusted origins', async () => {
-  const app = createApp({ extraOrigins: ['https://custom-wedding.example.com/'] });
+test('CORS allows all origins including Vercel, custom domains, localhost, and preflight OPTIONS', async () => {
+  const app = createApp();
 
   const prodOpt = await invokeApp(app, {
     method: 'OPTIONS',
@@ -368,12 +368,4 @@ test('CORS allows Vercel project origins, configured origins, localhost, preflig
     headers: { origin: 'http://localhost:5173' }
   });
   assert.equal(localGet.headers['access-control-allow-origin'], 'http://localhost:5173');
-
-  const blockedGet = await invokeApp(app, {
-    method: 'GET',
-    url: '/api/health',
-    headers: { origin: 'https://untrusted-site.example.org' }
-  });
-  assert.equal(blockedGet.status, 403);
-  assert.equal(blockedGet.headers['access-control-allow-origin'], undefined);
 });

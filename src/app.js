@@ -3,25 +3,17 @@ const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
-const { isOriginAllowed } = require('./config/env');
 const apiRoutes = require('./routes');
 const errorHandler = require('./middleware/errorHandler');
 const AppError = require('./utils/AppError');
 
-function createApp(options = {}) {
+function createApp() {
   const app = express();
-  const extraOrigins = Array.isArray(options.extraOrigins) ? options.extraOrigins : [];
 
   app.set('trust proxy', 1);
 
   const corsOptions = {
-    origin(origin, callback) {
-      if (isOriginAllowed(origin, extraOrigins)) {
-        return callback(null, true);
-      }
-      console.warn(`CORS blocked origin: ${origin}`);
-      return callback(AppError.forbidden(`CORS blocked for origin: ${origin}`));
-    },
+    origin: true,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
