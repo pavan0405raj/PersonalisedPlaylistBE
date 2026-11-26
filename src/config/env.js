@@ -4,10 +4,59 @@ const dotenv = require('dotenv');
 const ENV_FILE_PATH = path.resolve(__dirname, '../../.env');
 dotenv.config({ path: ENV_FILE_PATH });
 
-const rawOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',')
-  .map((s) => s.trim())
-  .filter(Boolean);
+function normalizeOrigin(origin = '') {
+  return String(origin).trim().replace(/\/+$/, '');
+}
+
+const DEFAULT_DEV_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000'
+];
+
+const configuredOriginSource = [
+  process.env.CLIENT_URL,
+  process.env.ALLOWED_ORIGINS,
+  process.env.CORS_ORIGIN,
+  process.env.FRONTEND_URL
+]
+  .filter(Boolean)
+  .join(',');
+
+const rawOrigins = Array.from(
+  new Set(
+    [
+      ...DEFAULT_DEV_ORIGINS,
+      ...configuredOriginSource
+        .split(',')
+        .map(normalizeOrigin)
+        .filter(Boolean)
+    ]
+  )
+);
+
+const PROJECT_VERCEL_REGEX = /^https:\/\/personalised-?fe(?:-[a-z0-9-]+)?\.vercel\.app$/i;
+
+function matchesConfiguredPattern(pattern, origin) {
+  if (pattern === '*') return true;
+  if (pattern === origin) return true;
+  if (pattern.includes('*')) {
+    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[a-z0-9.-]+');
+    return new RegExp(`^${escaped}$`, 'i').test(origin);
+  }
+  return false;
+}
+
+function isOriginAllowed(origin, extraOrigins = []) {
+  if (!origin) return true;
+  const normalized = normalizeOrigin(origin);
+  if (PROJECT_VERCEL_REGEX.test(normalized)) {
+    return true;
+  }
+  const candidates = [...rawOrigins, ...extraOrigins.map(normalizeOrigin).filter(Boolean)];
+  return candidates.some((pattern) => matchesConfiguredPattern(pattern, normalized));
+}
 
 const env = {
   envFilePath: ENV_FILE_PATH,
@@ -64,6 +113,8 @@ function isStorageConfigured() {
 
 module.exports = {
   env,
+  normalizeOrigin,
+  isOriginAllowed,
   isMongoConfigured,
   isStorageConfigured,
   getStorageKeyDiagnostics

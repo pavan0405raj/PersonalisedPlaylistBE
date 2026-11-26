@@ -3,15 +3,33 @@ const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
-const { env } = require('./config/env');
+const { isOriginAllowed } = require('./config/env');
 const apiRoutes = require('./routes');
 const errorHandler = require('./middleware/errorHandler');
 const AppError = require('./utils/AppError');
 
-function createApp() {
+function createApp(options = {}) {
   const app = express();
+  const extraOrigins = Array.isArray(options.extraOrigins) ? options.extraOrigins : [];
 
   app.set('trust proxy', 1);
+
+  const corsOptions = {
+    origin(origin, callback) {
+      if (isOriginAllowed(origin, extraOrigins)) {
+        return callback(null, true);
+      }
+      console.warn(`CORS blocked origin: ${origin}`);
+      return callback(AppError.forbidden(`CORS blocked for origin: ${origin}`));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
+    optionsSuccessStatus: 204
+  };
+
+  app.use(cors(corsOptions));
+  app.options('*', cors(corsOptions));
 
   app.use(
     helmet({
@@ -20,24 +38,12 @@ function createApp() {
   );
 
   app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin) return callback(null, true);
-        if (env.clientUrls.includes('*') || env.clientUrls.includes(origin)) {
-          return callback(null, true);
-        }
-        return callback(AppError.forbidden(`CORS blocked for origin: ${origin}`));
-      },
-      credentials: true
-    })
-  );
-
-  app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
       max: 500,
       standardHeaders: true,
-      legacyHeaders: false
+      legacyHeaders: false,
+      skip: (req) => req.method === 'OPTIONS'
     })
   );
 
@@ -65,4 +71,3 @@ function createApp() {
 }
 
 module.exports = { createApp };
-

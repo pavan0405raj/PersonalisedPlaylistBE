@@ -329,3 +329,51 @@ test('youtubeService extracts video IDs from watch, short, embed, and raw format
   assert.equal(extractYouTubeVideoId('not-a-valid-id'), null);
   assert.equal(buildThumbnailUrl('BddP6PYo2gs'), 'https://i.ytimg.com/vi/BddP6PYo2gs/hqdefault.jpg');
 });
+
+test('CORS allows Vercel project origins, configured origins, localhost, preflight OPTIONS, and blocks untrusted origins', async () => {
+  const app = createApp({ extraOrigins: ['https://custom-wedding.example.com/'] });
+
+  const prodOpt = await invokeApp(app, {
+    method: 'OPTIONS',
+    url: '/api/health',
+    headers: {
+      origin: 'https://personalised-fe.vercel.app',
+      'access-control-request-method': 'GET'
+    }
+  });
+  assert.equal(prodOpt.status, 204);
+  assert.equal(prodOpt.headers['access-control-allow-origin'], 'https://personalised-fe.vercel.app');
+  assert.equal(prodOpt.headers['access-control-allow-credentials'], 'true');
+
+  const previewGet = await invokeApp(app, {
+    method: 'GET',
+    url: '/api/health',
+    headers: { origin: 'https://personalised-fe-git-main-pavan0405raj.vercel.app' }
+  });
+  assert.equal(
+    previewGet.headers['access-control-allow-origin'],
+    'https://personalised-fe-git-main-pavan0405raj.vercel.app'
+  );
+
+  const customGet = await invokeApp(app, {
+    method: 'GET',
+    url: '/api/health',
+    headers: { origin: 'https://custom-wedding.example.com' }
+  });
+  assert.equal(customGet.headers['access-control-allow-origin'], 'https://custom-wedding.example.com');
+
+  const localGet = await invokeApp(app, {
+    method: 'GET',
+    url: '/api/health',
+    headers: { origin: 'http://localhost:5173' }
+  });
+  assert.equal(localGet.headers['access-control-allow-origin'], 'http://localhost:5173');
+
+  const blockedGet = await invokeApp(app, {
+    method: 'GET',
+    url: '/api/health',
+    headers: { origin: 'https://untrusted-site.example.org' }
+  });
+  assert.equal(blockedGet.status, 403);
+  assert.equal(blockedGet.headers['access-control-allow-origin'], undefined);
+});
