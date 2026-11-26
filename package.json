@@ -1,0 +1,29 @@
+{
+  "name": "wedding-music-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express + MongoDB Atlas + Supabase Storage backend for Wedding Music Player",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node src/seed/seed.js",
+    "seed:youtube": "node src/seed/verifyYouTubeCatalogue.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "express-validator": "^7.2.1",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.10.1",
+    "multer": "^1.4.5-lts.1",
+    "music-metadata": "^11.0.0"
+  }
+}
+
