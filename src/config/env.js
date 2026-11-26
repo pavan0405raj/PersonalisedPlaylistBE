@@ -8,7 +8,9 @@ function normalizeOrigin(origin = '') {
   return String(origin).trim().replace(/\/+$/, '');
 }
 
-const DEFAULT_DEV_ORIGINS = [
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://personalised-playlist.vercel.app',
+  'https://personalised-fe.vercel.app',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:3000',
@@ -27,19 +29,20 @@ const configuredOriginSource = [
 const rawOrigins = Array.from(
   new Set(
     [
-      ...DEFAULT_DEV_ORIGINS,
+      ...DEFAULT_ALLOWED_ORIGINS,
       ...configuredOriginSource
         .split(',')
         .map(normalizeOrigin)
-        .filter(Boolean)
+        .filter((o) => Boolean(o) && o !== '*')
     ]
   )
 );
 
-const PROJECT_VERCEL_REGEX = /^https:\/\/personalised-?fe(?:-[a-z0-9-]+)?\.vercel\.app$/i;
+const PROJECT_VERCEL_REGEX =
+  /^https:\/\/(?:personalised-playlist|personalised-?fe)(?:-[a-z0-9-]+)?\.vercel\.app$/i;
 
 function matchesConfiguredPattern(pattern, origin) {
-  if (pattern === '*') return true;
+  if (pattern === '*') return false;
   if (pattern === origin) return true;
   if (pattern.includes('*')) {
     const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[a-z0-9.-]+');

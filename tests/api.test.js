@@ -330,29 +330,44 @@ test('youtubeService extracts video IDs from watch, short, embed, and raw format
   assert.equal(buildThumbnailUrl('BddP6PYo2gs'), 'https://i.ytimg.com/vi/BddP6PYo2gs/hqdefault.jpg');
 });
 
-test('CORS allows all origins including Vercel, custom domains, localhost, and preflight OPTIONS', async () => {
-  const app = createApp();
+test('CORS allows Vercel project origins, configured origins, localhost, preflight OPTIONS, and blocks untrusted origins', async () => {
+  const app = createApp({ extraOrigins: ['https://custom-wedding.example.com/'] });
 
   const prodOpt = await invokeApp(app, {
     method: 'OPTIONS',
     url: '/api/health',
     headers: {
-      origin: 'https://personalised-fe.vercel.app',
-      'access-control-request-method': 'GET'
+      origin: 'https://personalised-playlist.vercel.app',
+      'access-control-request-method': 'GET',
+      'access-control-request-headers': 'Content-Type, Authorization'
     }
   });
   assert.equal(prodOpt.status, 204);
-  assert.equal(prodOpt.headers['access-control-allow-origin'], 'https://personalised-fe.vercel.app');
+  assert.equal(prodOpt.headers['access-control-allow-origin'], 'https://personalised-playlist.vercel.app');
   assert.equal(prodOpt.headers['access-control-allow-credentials'], 'true');
+
+  const prodGet = await invokeApp(app, {
+    method: 'GET',
+    url: '/api/songs/sections',
+    headers: { origin: 'https://personalised-playlist.vercel.app' }
+  });
+  assert.equal(prodGet.headers['access-control-allow-origin'], 'https://personalised-playlist.vercel.app');
+
+  const feGet = await invokeApp(app, {
+    method: 'GET',
+    url: '/api/health',
+    headers: { origin: 'https://personalised-fe.vercel.app' }
+  });
+  assert.equal(feGet.headers['access-control-allow-origin'], 'https://personalised-fe.vercel.app');
 
   const previewGet = await invokeApp(app, {
     method: 'GET',
     url: '/api/health',
-    headers: { origin: 'https://personalised-fe-git-main-pavan0405raj.vercel.app' }
+    headers: { origin: 'https://personalised-playlist-git-main-pavan0405raj.vercel.app' }
   });
   assert.equal(
     previewGet.headers['access-control-allow-origin'],
-    'https://personalised-fe-git-main-pavan0405raj.vercel.app'
+    'https://personalised-playlist-git-main-pavan0405raj.vercel.app'
   );
 
   const customGet = await invokeApp(app, {
@@ -368,4 +383,12 @@ test('CORS allows all origins including Vercel, custom domains, localhost, and p
     headers: { origin: 'http://localhost:5173' }
   });
   assert.equal(localGet.headers['access-control-allow-origin'], 'http://localhost:5173');
+
+  const blockedGet = await invokeApp(app, {
+    method: 'GET',
+    url: '/api/health',
+    headers: { origin: 'https://untrusted-site.example.org' }
+  });
+  assert.equal(blockedGet.status, 403);
+  assert.equal(blockedGet.headers['access-control-allow-origin'], undefined);
 });
